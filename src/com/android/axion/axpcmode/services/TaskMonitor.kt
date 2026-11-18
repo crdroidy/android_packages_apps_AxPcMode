@@ -22,10 +22,15 @@ import android.app.ActivityTaskManager
 import android.app.TaskStackListener
 import android.content.ComponentName
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.os.UserHandle
+import android.provider.Settings
+import android.view.Display
 import android.util.Log
 import com.android.axion.axpcmode.di.Background
 import com.android.axion.axpcmode.di.IoScope
 import com.android.axion.axpcmode.utils.AppInfo
+import com.android.axion.axpcmode.utils.LmoDesktopWindows
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -93,9 +98,15 @@ constructor(
                             trySend(Unit)
                         }
                     }
+                // Minimizing an LMO window changes no task, only the LMO window list.
+                val lmoListener = Runnable { trySend(Unit) }
                 activityTaskManager.registerTaskStackListener(listener)
+                LmoDesktopWindows.addChangeListener(lmoListener)
                 trySend(Unit)
-                awaitClose { activityTaskManager.unregisterTaskStackListener(listener) }
+                awaitClose {
+                    activityTaskManager.unregisterTaskStackListener(listener)
+                    LmoDesktopWindows.removeChangeListener(lmoListener)
+                }
             }
             .conflate()
             .map { getRunningApps() }
@@ -111,8 +122,40 @@ constructor(
             }
         }
 
+    private fun desktopDisplayId(): Int {
+        val id = Settings.Secure.getIntForUser(context.contentResolver,
+            "ax_pc_mode_target_display_id", Display.INVALID_DISPLAY, UserHandle.USER_CURRENT)
+        if (id == Display.INVALID_DISPLAY || id == Display.DEFAULT_DISPLAY) return id
+        val dm = context.getSystemService(DisplayManager::class.java)
+        return if (dm?.getDisplay(id) != null) id else Display.INVALID_DISPLAY
+    }
+
+    // Desktop apps run on LMO's private displays, so the dock lists the windows drawn on it.
+    private fun getDesktopApps(hostDisplayId: Int): List<AppInfo> =
+        LmoDesktopWindows.getWindowsOnHost(hostDisplayId).mapNotNull { window ->
+            val pkg = window.packageName ?: return@mapNotNull null
+            try {
+                val appInfo = packageManager.getApplicationInfo(pkg, 0)
+                AppInfo(
+                    packageName = pkg,
+                    className = packageManager.getLaunchIntentForPackage(pkg)
+                        ?.component?.className ?: "",
+                    label = packageManager.getApplicationLabel(appInfo).toString(),
+                    icon = packageManager.getApplicationIcon(appInfo),
+                    taskId = window.taskId,
+                )
+            } catch (e: Exception) {
+                null
+            }
+        }
+
     private suspend fun getRunningApps(): List<AppInfo> =
         withContext(backgroundDispatcher) {
+            val desktopId = desktopDisplayId()
+            if (desktopId != Display.INVALID_DISPLAY && desktopId != Display.DEFAULT_DISPLAY
+                    && LmoDesktopWindows.isRoutingEnabled()) {
+                return@withContext getDesktopApps(desktopId)
+            }
             try {
                 val tasks = activityManager.getRunningTasks(50)
                 tasks.mapNotNull { task ->

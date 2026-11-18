@@ -17,6 +17,8 @@
 package com.android.axion.axpcmode.activities
 
 import android.os.Bundle
+import android.os.UserHandle
+import android.provider.Settings
 import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -68,6 +70,9 @@ class SecondaryPcModeLauncherActivity : Hilt_SecondaryPcModeLauncherActivity() {
         notificationHelper = NotificationManagerHelper(this)
         notificationHelper?.register()
 
+        // WM starts this as the secondary home of a connected display, so that display is the dock's.
+        Settings.Secure.putIntForUser(contentResolver, "ax_pc_mode_target_display_id",
+            display!!.displayId, UserHandle.USER_CURRENT)
         SecondaryTaskbarService.start(this)
 
         setContent {

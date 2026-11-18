@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 crDroid Android Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- WM otherwise takes the secondary home from the phone's launcher package. -->
+    <bool name="config_useSystemProvidedLauncherForSecondary">true</bool>
+    <string name="config_secondaryHomePackage" translatable="false">com.android.axion.axpcmode</string>
+</resources>

@@ -32,6 +32,7 @@ import com.android.axion.axpcmode.activities.TasksOverviewActivity
 import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
 import com.android.axion.axpcmode.utils.AppInfo
 import com.android.axion.axpcmode.utils.AppUtils
+import com.android.axion.axpcmode.utils.LmoDesktopWindows
 
 interface TaskbarHost {
     fun hideTaskbarImmediately()
@@ -58,6 +59,11 @@ class TaskbarInteractor(
     }
 
     fun onAppClick(app: AppInfo) {
+        // Like the Launcher3 taskbar: the front window minimizes, any other one comes forward.
+        if (targetDisplayId != Display.DEFAULT_DISPLAY && app.taskId != -1
+                && LmoDesktopWindows.toggle(app.taskId)) {
+            return
+        }
         AppUtils.launchApp(context, app.packageName, app.className, targetDisplayId)
     }
 

@@ -22,7 +22,6 @@ import android.os.Looper
 import com.android.axion.axpcmode.activities.MousePadActivity
 import android.app.ActivityOptions
 import android.app.ActivityTaskManager
-import android.app.FreeformLauncher
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
@@ -157,9 +156,14 @@ object AppUtils {
         displayId: Int = Display.DEFAULT_DISPLAY,
     ) {
         if (displayId != Display.DEFAULT_DISPLAY) {
-            FreeformLauncher.launchDesktopAppOnDisplay(packageName, className, displayId)
+            // WM hands launches aimed at a desktop display to LMOFreeform windows on it.
+            launchApp(context, packageName, className, displayId)
         } else {
-            FreeformLauncher.launchDesktopApp(packageName, className)
+            val metrics = context.resources.displayMetrics
+            val started = LmoDesktopWindows.startOnPhone(packageName, className,
+                context.userId, (metrics.widthPixels * 0.6f).toInt(),
+                (metrics.heightPixels * 0.6f).toInt(), metrics.densityDpi)
+            if (!started) launchApp(context, packageName, className)
         }
         Handler(Looper.getMainLooper()).postDelayed({
             MousePadActivity.cursorBringToFrontCallback?.invoke()

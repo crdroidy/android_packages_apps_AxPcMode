@@ -18,6 +18,7 @@ package com.android.axion.axpcmode.services
 
 import android.content.Context
 import android.content.Intent
+import android.hardware.display.DisplayManager
 import android.os.Binder
 import android.util.Log
 import android.os.IBinder
@@ -86,6 +87,8 @@ class SecondaryTaskbarService : Hilt_SecondaryTaskbarService() {
             return
         }
         super.onCreate()
+        getSystemService(DisplayManager::class.java)
+            ?.registerDisplayListener(displayListener, null)
         panelOverlayManager.setOnPanelShownListener {
             MousePadActivity.cursorBringToFrontCallback?.invoke()
         }
@@ -113,7 +116,21 @@ class SecondaryTaskbarService : Hilt_SecondaryTaskbarService() {
 
     override fun onBind(intent: Intent?): IBinder = binder
 
+    // The overlay dock has nowhere to live once the monitor is unplugged.
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {
+            if (displayId != targetDisplayId) return
+            Log.i(tag, "Display $displayId removed, stopping")
+            Settings.Secure.putIntForUser(contentResolver, "ax_pc_mode_target_display_id",
+                Display.INVALID_DISPLAY, UserHandle.USER_CURRENT)
+            stopSelf()
+        }
+    }
+
     override fun cleanup() {
+        getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
         mousePadFab?.hide()
         mousePadFab = null
         super.cleanup()
