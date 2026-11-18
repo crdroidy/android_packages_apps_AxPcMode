@@ -82,7 +82,7 @@ fun Taskbar(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 TaskbarIconButton(onClick = onStartClick, hasBackground = true) {
-                    AxionLogo(modifier = Modifier.size(22.dp))
+                    CrDroidLogo(modifier = Modifier.size(22.dp))
                 }
 
                 TaskbarDivider()

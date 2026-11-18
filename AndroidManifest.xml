@@ -122,7 +122,7 @@
         <service
             android:name=".services.PcModeTileService"
             android:exported="true"
-            android:icon="@drawable/ic_axion_logo"
+            android:icon="@drawable/ic_crdroid_logo"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
