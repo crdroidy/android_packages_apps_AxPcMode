@@ -16,6 +16,7 @@
 
 package com.android.axion.axpcmode.ui.components.taskbar
 
+import android.window.TaskSnapshotManager
 import android.app.ActivityTaskManager
 import android.graphics.Bitmap
 import android.hardware.HardwareBuffer
@@ -79,7 +80,7 @@ val LocalTaskPeekState = staticCompositionLocalOf { TaskPeekState() }
 
 suspend fun fetchTaskThumbnail(taskId: Int): Bitmap? = withContext(Dispatchers.IO) {
     try {
-        val snapshot = ActivityTaskManager.getService().getTaskSnapshot(taskId, true)
+        val snapshot = TaskSnapshotManager.getInstance().getTaskSnapshot(taskId, TaskSnapshotManager.RESOLUTION_LOW)
             ?: return@withContext null
         val buffer = snapshot.hardwareBuffer ?: return@withContext null
         val bitmap = Bitmap.wrapHardwareBuffer(buffer, snapshot.colorSpace)

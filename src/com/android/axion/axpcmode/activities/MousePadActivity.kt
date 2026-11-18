@@ -196,9 +196,11 @@ class MousePadActivity : ComponentActivity() {
 
         val dm = displayManager ?: return
         val display = dm.getDisplay(targetDisplayId) ?: return
+        // App overlays include the LMO windows, which re-add themselves when raised; a system
+        // overlay stays above all of them without being moved to the front again.
         val windowContext = createWindowContext(
             display,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY,
             null,
         )
         cursorWindowManager = windowContext.getSystemService(WindowManager::class.java)
@@ -210,7 +212,7 @@ class MousePadActivity : ComponentActivity() {
 
         val lp = WindowManager.LayoutParams(
             32, 32,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -226,18 +228,11 @@ class MousePadActivity : ComponentActivity() {
         try {
             cursorWindowManager?.addView(cursorView, lp)
             cursorAdded = true
-            cursorView?.let { cursorWindowManager?.bringViewToFront(it) }
             cursorBringToFrontCallback = { bringCursorToFront() }
         } catch (_: Exception) {}
     }
 
-    private fun bringCursorToFront() {
-        val v = cursorView ?: return
-        if (!cursorAdded) return
-        try {
-            cursorWindowManager?.bringViewToFront(v)
-        } catch (_: Exception) {}
-    }
+    private fun bringCursorToFront() {}
 
     private fun removeCursorOverlay() {
         if (!cursorAdded) return
