@@ -17,6 +17,13 @@
 package com.android.axion.axpcmode
 
 import android.app.Application
+import com.android.axion.axpcmode.services.PcModeTileService
 import dagger.hilt.android.HiltAndroidApp
 
-@HiltAndroidApp(Application::class) class AxPcModeApplication : Hilt_AxPcModeApplication()
+@HiltAndroidApp(Application::class)
+class AxPcModeApplication : Hilt_AxPcModeApplication() {
+    override fun onCreate() {
+        super.onCreate()
+        PcModeTileService.updateEnabled(this)
+    }
+}
