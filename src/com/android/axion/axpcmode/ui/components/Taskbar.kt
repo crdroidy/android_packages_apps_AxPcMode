@@ -79,7 +79,7 @@ fun Taskbar(
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.Start,
             ) {
                 TaskbarIconButton(onClick = onStartClick, hasBackground = true) {
                     CrDroidLogo(modifier = Modifier.size(22.dp))

@@ -111,9 +111,10 @@ class TaskbarPanelController(
                     panelOverlayManager.show(
                         id = "start_menu",
                         content = { OverlayStartMenu(vm, contextMenuState, startMenuGridMaxHeightDp.dp) },
-                        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                        gravity = Gravity.BOTTOM or Gravity.START,
                         width = startMenuMaxWidthPx,
                         height = WindowManager.LayoutParams.WRAP_CONTENT,
+                        x = (8 * density).toInt(),
                         y = taskbarYOffsetPx,
                         focusable = true,
                         onOutsideClick = { vm.dismissAllPanels(fromOutside = true) },
