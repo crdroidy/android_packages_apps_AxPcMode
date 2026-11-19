@@ -95,13 +95,16 @@ class SecondaryTaskbarService : Hilt_SecondaryTaskbarService() {
     }
 
     override fun onTaskbarShown() {
-        mousePadFab = MousePadFloatingButton(this)
-        serviceScope.launch {
-            appRepository.topTaskPackage.collect {
-                if (MousePadActivity.isActive) mousePadFab?.hide() else mousePadFab?.show()
+        // The launcher activity and its screen both send ACTION_START; a second button would leak.
+        val fab = mousePadFab ?: MousePadFloatingButton(this).also { fab ->
+            mousePadFab = fab
+            serviceScope.launch {
+                appRepository.topTaskPackage.collect {
+                    if (MousePadActivity.isActive) fab.hide() else fab.show()
+                }
             }
         }
-        if (!MousePadActivity.isActive) mousePadFab?.show()
+        if (!MousePadActivity.isActive) fab.show()
     }
 
     private val binder = SecondaryBinder()
