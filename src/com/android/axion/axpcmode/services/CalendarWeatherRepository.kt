@@ -16,25 +16,15 @@
 
 package com.android.axion.axpcmode.services
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
 import android.database.ContentObserver
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Handler
-import android.os.IBinder
 import android.os.Looper
-import android.os.RemoteException
 import android.provider.CalendarContract
 import android.util.Log
-import com.android.axion.quicklook.IAxQuickLookService
-import com.android.axion.quicklook.IQuickLookCallback
-import com.android.axion.quicklook.QuickLookTarget
-import com.android.axion.quicklook.WeatherData
-import com.android.axion.quicklook.calendarData
-import com.android.axion.quicklook.weatherData
+import androidx.core.graphics.drawable.toBitmap
+import org.omnirom.omnijaws.client.OmniJawsClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +33,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
+
+data class WeatherData(
+    val temp: String,
+    val tempUnit: String?,
+    val condition: String,
+    val city: String?,
+)
 
 data class CalendarEvent(
     val title: String,
@@ -66,37 +63,22 @@ class CalendarWeatherRepository(private val context: Context) {
     private val _todayEvents = MutableStateFlow<List<CalendarEvent>>(emptyList())
     val todayEvents: StateFlow<List<CalendarEvent>> = _todayEvents.asStateFlow()
 
-    private var service: IAxQuickLookService? = null
-    private var isBound = false
-    private var rebindAttempts = 0
+    private val weatherClient = OmniJawsClient.get()
     private var calendarObserver: ContentObserver? = null
 
-    private val quickLookCallback = object : IQuickLookCallback.Stub() {
-        override fun onTargetsUpdated(targets: MutableList<QuickLookTarget>) {
-            handler.post { processTargets(targets) }
-        }
-    }
-
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            service = IAxQuickLookService.Stub.asInterface(binder)
-            rebindAttempts = 0
-            try {
-                service?.registerCallback(quickLookCallback)
-                service?.getCurrentTargets()?.let { handler.post { processTargets(it) } }
-            } catch (e: RemoteException) {
-                Log.e(TAG, "Failed to register callback", e)
-            }
+    private val weatherObserver = object : OmniJawsClient.OmniJawsObserver {
+        override fun weatherUpdated() {
+            scope.launch { refreshWeather() }
         }
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            service = null
-            scheduleRebind()
+        override fun weatherError(errorReason: Int) {
+            Log.w(TAG, "OmniJaws error $errorReason")
         }
     }
 
     fun start() {
-        bindToAxQuickLook()
+        weatherClient.addObserver(context, weatherObserver)
+        scope.launch { refreshWeather() }
         scope.launch { refreshTodayEvents() }
 
         calendarObserver = object : ContentObserver(handler) {
@@ -114,12 +96,7 @@ class CalendarWeatherRepository(private val context: Context) {
     }
 
     fun stop() {
-        if (isBound) {
-            try { service?.unregisterCallback(quickLookCallback) } catch (_: RemoteException) {}
-            try { context.unbindService(serviceConnection) } catch (_: Exception) {}
-            service = null
-            isBound = false
-        }
+        weatherClient.removeObserver(context, weatherObserver)
         calendarObserver?.let {
             try { context.contentResolver.unregisterContentObserver(it) } catch (_: Exception) {}
             calendarObserver = null
@@ -127,35 +104,30 @@ class CalendarWeatherRepository(private val context: Context) {
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun bindToAxQuickLook() {
-        if (isBound) return
-        val intent = Intent(SERVICE_ACTION).setPackage(SERVICE_PACKAGE)
-        try {
-            isBound = context.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to bind to AxQuickLook", e)
+    private fun refreshWeather() {
+        if (!weatherClient.isOmniJawsEnabled(context)) {
+            _weather.value = null
+            _weatherIcon.value = null
+            return
         }
-    }
-
-    private fun scheduleRebind() {
-        if (!isBound) return
-        rebindAttempts++
-        val delay = (REBIND_DELAY_MS * rebindAttempts).coerceAtMost(MAX_REBIND_DELAY_MS)
-        handler.postDelayed(::bindToAxQuickLook, delay)
-    }
-
-    private fun processTargets(targets: List<QuickLookTarget>) {
-        var weather: WeatherData? = null
-        for (target in targets) {
-            if (target.targetType == QuickLookTarget.TYPE_WEATHER) {
-                weather = target.weatherData
-                break
-            }
+        weatherClient.queryWeather(context)
+        val info = weatherClient.weatherInfo
+        val temp = info?.temp
+        if (info == null || temp == null) {
+            _weather.value = null
+            _weatherIcon.value = null
+            return
         }
-        _weather.value = weather
-        _weatherIcon.value = weather?.iconBytes?.let {
-            BitmapFactory.decodeByteArray(it, 0, it.size)
-        }
+        _weather.value = WeatherData(
+            temp = temp,
+            tempUnit = info.tempUnits,
+            condition = info.condition.orEmpty(),
+            city = info.city,
+        )
+        _weatherIcon.value = runCatching {
+            weatherClient.getWeatherConditionImage(context, info.conditionCode)
+                .toBitmap(ICON_SIZE_PX, ICON_SIZE_PX)
+        }.getOrNull()
     }
 
     private fun refreshTodayEvents() {
@@ -207,10 +179,8 @@ class CalendarWeatherRepository(private val context: Context) {
 
     companion object {
         private const val TAG = "CalendarWeatherRepo"
-        private const val SERVICE_ACTION = "com.android.axion.quicklook.SERVICE"
-        private const val SERVICE_PACKAGE = "com.android.axion.quicklook"
-        private const val REBIND_DELAY_MS = 5000L
-        private const val MAX_REBIND_DELAY_MS = 30000L
+        // Drawn at 32dp; enough for xxxhdpi.
+        private const val ICON_SIZE_PX = 128
         private const val DAY_MS = 24 * 60 * 60 * 1000L
     }
 }

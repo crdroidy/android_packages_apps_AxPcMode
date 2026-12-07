@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.R
 import com.android.axion.axpcmode.services.CalendarEvent
 import com.android.axion.axpcmode.services.CalendarWeatherRepository
-import com.android.axion.quicklook.WeatherData
+import com.android.axion.axpcmode.services.WeatherData
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.YearMonth
