@@ -62,7 +62,9 @@ class SecondaryPcModeLauncherActivity : Hilt_SecondaryPcModeLauncherActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
-        if (display?.displayId == Display.DEFAULT_DISPLAY) {
+        // WM can also start secondary homes on virtual displays, e.g. LMO's per-app ones;
+        // only a real monitor may claim the dock.
+        if (display?.type != Display.TYPE_EXTERNAL) {
             finish()
             return
         }
