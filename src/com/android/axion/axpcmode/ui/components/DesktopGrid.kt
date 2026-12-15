@@ -213,6 +213,7 @@ fun DesktopAppIcon(
                 }
             )
             .clip(RoundedCornerShape(8.dp))
+            .onRightClick { showContextMenu() }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,

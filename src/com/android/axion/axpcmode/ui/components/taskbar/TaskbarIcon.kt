@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import com.android.axion.axpcmode.ui.components.onRightClick
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -210,6 +211,7 @@ fun TaskbarIcon(
                     Modifier.padding(2.dp)
                 }
             )
+            .onRightClick { showContextMenu() }
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = showContextMenu,

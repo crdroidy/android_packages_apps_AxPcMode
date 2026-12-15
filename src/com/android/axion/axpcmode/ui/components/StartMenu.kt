@@ -380,6 +380,7 @@ fun StartMenuAppItem(
                     Modifier.padding(2.dp)
                 }
             )
+            .onRightClick { showContextMenu() }
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = showContextMenu,
