@@ -31,14 +31,19 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.R
+import com.android.axion.axpcmode.activities.DesktopSettingsActivity
 import com.android.axion.axpcmode.services.SecondaryTaskbarService
 import com.android.axion.axpcmode.services.TaskbarService
 import com.android.axion.axpcmode.ui.components.*
@@ -109,7 +114,34 @@ fun PcModeLauncherScreen(viewModel: PcModeLauncherViewModel) {
         }
 
         val wallpaperContentScale = wallpaperScaleMode.toContentScale()
-        val wallpaperSettingsLabel = stringResource(R.string.action_wallpaper_settings)
+        val desktopSettingsLabel = stringResource(R.string.action_desktop_settings)
+        var desktopHeight by remember { mutableIntStateOf(0) }
+        val showDesktopMenu = { offset: Offset ->
+            if (contextMenuState.params == null) {
+                contextMenuState.show(
+                    ContextMenuParams(
+                        anchorPosition = offset,
+                        direction = if (offset.y > desktopHeight / 2f) {
+                            ArrowDirection.DOWN
+                        } else {
+                            ArrowDirection.UP
+                        },
+                        actions = listOf(
+                            ContextMenuAction(
+                                label = desktopSettingsLabel,
+                                icon = Icons.Filled.Image,
+                            ) {
+                                if (context.display?.type == Display.TYPE_EXTERNAL) {
+                                    DesktopSettingsActivity.start(context, context.displayId)
+                                } else {
+                                    viewModel.showWallpaperSettings()
+                                }
+                            },
+                        ),
+                    )
+                )
+            }
+        }
         if (showWallpaperSettings) {
             WallpaperSettingsScreen(
                 viewModel = viewModel,
@@ -119,32 +151,10 @@ fun PcModeLauncherScreen(viewModel: PcModeLauncherViewModel) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(wallpaperSettingsLabel) {
-                        detectTapGestures(
-                            onLongPress = { offset ->
-                                if (contextMenuState.params == null) {
-                                    val isBottomHalf = offset.y > size.height / 2f
-                                    contextMenuState.show(
-                                        ContextMenuParams(
-                                            anchorPosition = Offset(offset.x, offset.y),
-                                            direction = if (isBottomHalf) {
-                                                ArrowDirection.DOWN
-                                            } else {
-                                                ArrowDirection.UP
-                                            },
-                                            actions = listOf(
-                                                ContextMenuAction(
-                                                    label = wallpaperSettingsLabel,
-                                                    icon = Icons.Filled.Image,
-                                                ) {
-                                                    viewModel.showWallpaperSettings()
-                                                },
-                                            ),
-                                        )
-                                    )
-                                }
-                            },
-                        )
+                    .onSizeChanged { desktopHeight = it.height }
+                    .onRightClick(desktopSettingsLabel, PointerEventPass.Main) { showDesktopMenu(it) }
+                    .pointerInput(desktopSettingsLabel) {
+                        detectTapGestures(onLongPress = { showDesktopMenu(it) })
                     },
             ) {
                 DesktopWallpaper(

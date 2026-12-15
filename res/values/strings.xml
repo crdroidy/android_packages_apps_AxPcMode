@@ -36,12 +36,14 @@
     <string name="calendar_today">Today</string>
     <string name="calendar_no_events">No events</string>
     <string name="wallpaper_settings_title">Wallpaper Settings</string>
+    <string name="desktop_settings_title">Desktop Settings</string>
     <string name="select_wallpaper">Select Wallpaper</string>
     <string name="remove_custom_wallpaper">Remove Custom Wallpaper</string>
     <string name="wallpaper_preview_title">Preview</string>
     <string name="wallpaper_preview_summary">Desktop-only wallpaper shown behind apps and the taskbar</string>
     <string name="wallpaper_actions_title">Wallpaper</string>
     <string name="wallpaper_scaling_title">Scaling</string>
+    <string name="wallpaper_fit_title">Wallpaper fit</string>
     <string name="wallpaper_scaling_summary">Choose how the image is fitted to the desktop</string>
     <string name="wallpaper_scale_fill">Fill</string>
     <string name="wallpaper_scale_fill_summary">Crop edges to cover the whole desktop</string>
@@ -54,5 +56,13 @@
     <string name="back_to_desktop">Back to Desktop</string>
     <string name="wallpaper_preview_desc">Wallpaper Preview</string>
     <string name="action_wallpaper_settings">Wallpaper Settings</string>
+    <string name="action_desktop_settings">Desktop Settings</string>
+    <string name="display_title">Display</string>
+    <string name="display_scale_title">Display scaling</string>
+    <string name="display_scale_summary">Make everything on this monitor bigger or smaller</string>
+    <string name="screen_timeout_title">Screen timeout</string>
+    <string name="screen_timeout_summary">Turn the monitor off after this long without input</string>
+    <string name="screen_timeout_phone">Phone</string>
+    <string name="screen_timeout_never">Never</string>
 
 </resources>

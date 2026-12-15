@@ -17,6 +17,7 @@
 package com.android.axion.axpcmode.ui
 
 import android.graphics.Bitmap
+import android.view.Display
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,8 +40,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -51,10 +54,15 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +70,8 @@ import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.R
 import com.android.axion.axpcmode.services.DesktopWallpaperRepository
 import com.android.axion.axpcmode.ui.theme.AxPcModeTheme
+import com.android.axion.axpcmode.utils.DesktopScreenTimeout
+import com.android.axion.axpcmode.utils.DisplayScale
 import com.android.axion.compose.preferences.ClickablePreference
 import com.android.axion.compose.preferences.PreferenceGroup
 import com.android.axion.compose.scaffold.AxionScaffold
@@ -70,6 +80,7 @@ import com.android.axion.compose.scaffold.AxionScaffold
 fun WallpaperSettingsScreen(
     viewModel: PcModeLauncherViewModel,
     onNavigateBack: () -> Unit,
+    monitorDisplayId: Int? = null,
 ) {
     AxPcModeTheme {
         Surface(
@@ -79,6 +90,7 @@ fun WallpaperSettingsScreen(
             WallpaperSettingsContent(
                 viewModel = viewModel,
                 onNavigateBack = onNavigateBack,
+                monitorDisplayId = monitorDisplayId,
             )
         }
     }
@@ -89,6 +101,7 @@ fun WallpaperSettingsScreen(
 private fun WallpaperSettingsContent(
     viewModel: PcModeLauncherViewModel,
     onNavigateBack: () -> Unit,
+    monitorDisplayId: Int?,
 ) {
     BackHandler(onBack = onNavigateBack)
 
@@ -108,7 +121,7 @@ private fun WallpaperSettingsContent(
     val removeCustomWallpaper = stringResource(R.string.remove_custom_wallpaper)
 
     AxionScaffold(
-        title = stringResource(R.string.wallpaper_settings_title),
+        title = stringResource(R.string.desktop_settings_title),
         onBackClick = onNavigateBack,
     ) { padding ->
         Column(
@@ -145,13 +158,18 @@ private fun WallpaperSettingsContent(
                 }
             }
 
-            PreferenceGroup(title = stringResource(R.string.wallpaper_scaling_title)) {
+            PreferenceGroup(title = stringResource(R.string.wallpaper_fit_title)) {
                 item {
                     WallpaperScalePreference(
                         selectedMode = scaleMode,
                         onModeSelected = viewModel::setWallpaperScaleMode,
                     )
                 }
+            }
+
+            PreferenceGroup(title = stringResource(R.string.display_title)) {
+                item { DisplayScalePreference(monitorDisplayId) }
+                item { ScreenTimeoutPreference() }
             }
 
             Spacer(modifier = Modifier.size(8.dp))
@@ -270,7 +288,7 @@ private fun WallpaperScalePreference(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.wallpaper_scaling_title),
+                        text = stringResource(R.string.wallpaper_fit_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -328,6 +346,124 @@ private fun ScaleOptionRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DisplayScalePreference(monitorDisplayId: Int?) {
+    val displayId = monitorDisplayId?.takeIf { it != Display.INVALID_DISPLAY }
+        ?: LocalContext.current.display?.displayId ?: return
+    var percent by remember(displayId) { mutableIntStateOf(DisplayScale.getPercent(displayId)) }
+
+    SegmentedPreference(
+        icon = Icons.Filled.ZoomIn,
+        title = stringResource(R.string.display_scale_title),
+        summary = stringResource(R.string.display_scale_summary),
+        options = DisplayScale.PERCENTS.map { it to "$it%" },
+        selected = percent,
+        onSelect = {
+            percent = it
+            DisplayScale.setPercent(displayId, it)
+        },
+    )
+}
+
+@Composable
+private fun ScreenTimeoutPreference() {
+    val context = LocalContext.current
+    var timeout by remember { mutableIntStateOf(DesktopScreenTimeout.get(context)) }
+
+    SegmentedPreference(
+        icon = Icons.Filled.Bedtime,
+        title = stringResource(R.string.screen_timeout_title),
+        summary = stringResource(R.string.screen_timeout_summary),
+        options = DesktopScreenTimeout.OPTIONS.map { ms ->
+            ms to when (ms) {
+                DesktopScreenTimeout.FOLLOW_PHONE -> stringResource(R.string.screen_timeout_phone)
+                DesktopScreenTimeout.NEVER -> stringResource(R.string.screen_timeout_never)
+                else -> {
+                    val minutes = ms / 60_000
+                    if (minutes >= 60) "${minutes / 60}h" else "${minutes}m"
+                }
+            }
+        },
+        selected = timeout,
+        onSelect = {
+            timeout = it
+            DesktopScreenTimeout.set(context, it)
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun <T> SegmentedPreference(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = RoundedCornerShape(28.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                options.forEachIndexed { index, (value, label) ->
+                    ToggleButton(
+                        checked = selected == value,
+                        onCheckedChange = { onSelect(value) },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    ) {
+                        Text(text = label, maxLines = 1)
+                    }
+                }
             }
         }
     }

@@ -80,6 +80,13 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
 
         <activity
+            android:name=".activities.DesktopSettingsActivity"
+            android:exported="false"
+            android:label="@string/desktop_settings_title"
+            android:resizeableActivity="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <activity
             android:name=".activities.MousePadActivity"
             android:exported="true"
             android:launchMode="singleTask"
