@@ -50,7 +50,7 @@ android_app {
         "androidx.lifecycle_lifecycle-runtime-compose",
         "kotlinx-coroutines-core",
         "kotlin-parcelize-runtime",
-        "ax_compose",
+        "axpcmode-ax-compose",
         "axpcmode-platform-hooks",
         "PlatformComposeSceneTransitionLayout",
         "androidx.palette_palette",

@@ -1,0 +1,30 @@
+// The parts of AxionOS's ax_compose/ax_kt/ax_utils that AxPcMode uses, from vendor/addons
+// before crDroid dropped them in ea98addb.
+android_library {
+    name: "axpcmode-ax-compose",
+    manifest: "AndroidManifest.xml",
+    srcs: [
+        "src/**/*.kt",
+        "src/**/*.java",
+    ],
+    static_libs: [
+        "androidx.core_core-ktx",
+        "androidx.activity_activity-compose",
+        "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "kotlin-stdlib",
+        "kotlinx-coroutines-android",
+        "kotlinx-coroutines-core",
+    ],
+    libs: ["framework"],
+    platform_apis: true,
+    kotlincflags: ["-Xjvm-default=all"],
+    use_resource_processor: true,
+    visibility: ["//packages/apps/AxPcMode"],
+}
